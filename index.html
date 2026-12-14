@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>어프로치 로그</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root{
+      --bg:#0b0d12;--card:#131720;--card2:#171c26;--line:#252c39;
+      --text:#f4f6f8;--muted:#98a2b3;--accent:#7dd3fc;--good:#86efac;
+      --warn:#facc15;--bad:#fda4af;--purple:#c4b5fd;--radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:900px;margin:0 auto;padding:18px 14px 90px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .brand h1{font-size:23px;margin:0 0 4px}.brand p{margin:0;color:var(--muted);font-size:13px}
+    .pill{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 12px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+    .stat{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+    .stat .label{color:var(--muted);font-size:12px}.stat .value{font-size:23px;font-weight:760;margin-top:5px}.stat .sub{font-size:11px;color:var(--muted);margin-top:4px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+    .card h2{font-size:16px;margin:0}
+    .calendar-head,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .calendar-nav{display:flex;gap:8px;align-items:center}.calendar-nav button{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 10px}
+    .month-title{font-weight:740;min-width:115px;text-align:center}
+    .weekdays,.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .weekdays div{text-align:center;color:var(--muted);font-size:11px;padding:4px 0}
+    .day{min-height:86px;border:1px solid var(--line);border-radius:13px;background:#10141b;padding:7px;position:relative;overflow:hidden}
+    .day.empty{opacity:.25}.day.today{outline:1px solid var(--accent)}.day.haslog{background:#141a24}
+    .daynum{font-size:12px;color:#d7dde8}.badges{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+    .badge{font-size:10px;padding:3px 5px;border-radius:7px;width:max-content;max-width:100%;white-space:nowrap}
+    .badge.a{background:#0e3342;color:#bcecff}.badge.g{background:#153521;color:#bdf5ce}.badge.v{background:#32294c;color:#ded2ff}
+    .badge.partial{background:#3a2d10;color:#ffe49a}
+    .chart-wrap{height:220px;position:relative}.chart-wrap canvas{width:100%;height:100%;touch-action:manipulation}
+
+    .chart-wrap{position:relative}
+    .chart-tooltip{
+      position:absolute;display:none;z-index:5;pointer-events:none;
+      min-width:120px;padding:9px 11px;border-radius:11px;
+      background:#0b1017eF;border:1px solid #334155;color:var(--text);
+      box-shadow:0 8px 24px #0008;font-size:12px;line-height:1.45;
+      transform:translate(-50%,-110%);
+    }
+    .chart-tooltip strong{font-size:13px}
+
+    .legend{display:flex;gap:14px;color:var(--muted);font-size:12px;margin-top:8px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+    .dot.a{background:var(--accent)}.dot.g{background:var(--good)}
+    .history{display:flex;flex-direction:column;gap:9px}
+    .row{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:center;padding:11px;border:1px solid var(--line);border-radius:13px;background:#10141b}
+    .row .date{font-weight:700}.row .meta{font-size:12px;color:var(--muted);margin-top:3px}.row .nums{text-align:right;font-size:12px}
+    .row .nums strong{font-size:15px;color:var(--good)}
+    .fab{position:fixed;right:18px;bottom:20px;width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:#08212c;font-size:28px;font-weight:800;box-shadow:0 10px 30px #0008}
+    dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--text);width:min(560px,calc(100vw - 24px));padding:0}
+    dialog::backdrop{background:#000a}.modal{padding:16px}.modal h3{margin:0 0 14px}
+    .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+    .field label{color:var(--muted);font-size:12px}.field input,.field select,.field textarea{background:#0e1218;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:10px}
+    textarea{min-height:86px;resize:vertical}
+    .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.btn{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:11px;padding:10px 13px}.btn.primary{background:var(--accent);color:#07212b;border:0;font-weight:750}.btn.danger{color:#fecdd3}
+    .tools{display:flex;gap:8px;flex-wrap:wrap}.tools button{font-size:12px}
+    .hint{color:var(--muted);font-size:11px;line-height:1.45}
+
+    .session-launch{
+      background:linear-gradient(135deg,#123041,#172433);
+      border:1px solid #2d566b;border-radius:var(--radius);padding:16px;margin-bottom:14px;
+      display:flex;align-items:center;justify-content:space-between;gap:14px
+    }
+    .session-launch h2{margin:0 0 5px;font-size:17px}.session-launch p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+    .start-session-btn{border:0;border-radius:13px;padding:12px 16px;background:var(--accent);color:#06202a;font-weight:800;white-space:nowrap}
+    .session-screen{position:fixed;inset:0;z-index:999;background:var(--bg);display:none;overflow:auto}
+    .session-screen.active{display:block}
+    .session-inner{max-width:620px;margin:0 auto;min-height:100%;padding:20px 16px 34px;display:flex;flex-direction:column}
+    .session-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+    .live-chip{font-size:12px;font-weight:800;background:#3b161c;color:#fecdd3;border:1px solid #6b2833;border-radius:999px;padding:7px 10px}
+    .timer{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+    .session-quote{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:15px;margin-bottom:16px;line-height:1.55}
+    .session-quote .q-label{font-size:11px;color:var(--muted);margin-bottom:6px}.session-quote .q-text{font-size:15px;font-weight:650}
+    .session-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+    .session-fields input{width:100%;background:#0e1218;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px}
+    .live-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+    .live-count{background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:center;padding:13px 8px}
+    .live-count .k{color:var(--muted);font-size:11px}.live-count .v{font-size:30px;font-weight:820;margin-top:2px}
+    .live-rate{text-align:center;color:var(--muted);font-size:12px;margin:-5px 0 16px}
+    .result-buttons{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+    .result-btn{min-height:92px;border-radius:18px;border:1px solid var(--line);font-size:22px;font-weight:820}
+    .result-btn.reject{background:#2b171b;color:#fecdd3;border-color:#5c2a32}
+    .result-btn.get{background:#13331f;color:#bbf7d0;border-color:#285c38}
+    .secondary-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
+    .secondary-actions button{border:1px solid var(--line);border-radius:13px;padding:11px;background:var(--card2);color:var(--text)}
+    .secondary-actions .ignore{color:#fde68a}
+    .end-session-btn{margin-top:auto;border:1px solid #70404a;background:#2c171c;color:#fecdd3;border-radius:15px;padding:14px;font-weight:800}
+    .summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:12px 0}
+    .summary-box{background:#0f141b;border:1px solid var(--line);border-radius:13px;padding:12px}
+    .summary-box .s-label{font-size:11px;color:var(--muted)}.summary-box .s-value{font-size:21px;font-weight:800;margin-top:3px}
+    .summary-quote{margin-top:12px;padding:13px;border-radius:13px;background:#121b22;border:1px solid #27404d;line-height:1.5}
+
+    @media(max-width:640px){
+      .stats{grid-template-columns:repeat(2,1fr)}
+      .day{min-height:74px;padding:5px}.badge{font-size:9px}
+      .row{grid-template-columns:65px 1fr}.row .nums{grid-column:2;text-align:left}
+      .session-launch{align-items:stretch;flex-direction:column}.start-session-btn{width:100%}
+      .session-fields{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>어프로치 로그</h1>
+      <p>결과보다 데이터를 남긴다.</p>
+    </div>
+    <button class="pill" id="todayBtn">오늘</button>
+  </header>
+
+
+  <section class="session-launch">
+    <div>
+      <h2>오늘 번따 시작</h2>
+      <p>실전 중에는 거절·겟만 눌러도 어프로치가 자동 집계돼. 종료하면 오늘 기록과 통계로 저장돼.</p>
+    </div>
+    <button class="start-session-btn" id="startSessionBtn">번따 시작</button>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><div class="label">총 어프로치</div><div class="value" id="totalApproaches">0</div><div class="sub">부분기록 제외</div></div>
+    <div class="stat"><div class="label">총 겟</div><div class="value" id="totalGets">0</div><div class="sub">모든 기록 포함</div></div>
+    <div class="stat"><div class="label">원겟률</div><div class="value" id="getRate">0%</div><div class="sub">어프 수 있는 세션 기준</div></div>
+    <div class="stat"><div class="label">최근 100어프</div><div class="value" id="recent100">-</div><div class="sub">가능한 최근 세션</div></div>
+  </section>
+
+  <section class="card">
+    <div class="calendar-head">
+      <h2>캘린더</h2>
+      <div class="calendar-nav">
+        <button id="prevMonth">‹</button>
+        <div class="month-title" id="monthTitle"></div>
+        <button id="nextMonth">›</button>
+      </div>
+    </div>
+    <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div class="calendar" id="calendar"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head"><h2>세션 추이</h2><span class="hint">주식 차트처럼 간단하게</span></div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas><div class="chart-tooltip" id="chartTooltip"></div></div>
+    <div class="legend"><span><i class="dot a"></i>어프로치</span><span><i class="dot g"></i>겟</span></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>기록</h2>
+      <div class="tools">
+        <button class="btn" id="exportBtn">내보내기</button>
+        <button class="btn" id="importBtn">가져오기</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </div>
+    </div>
+    <div class="history" id="history"></div>
+    <p class="hint">※ 과거 대화에서 어프로치 수가 없었던 세션은 겟만 기록되어 있으며 겟률 계산에서는 제외돼.</p>
+  </section>
+</div>
+
+
+<div class="session-screen" id="sessionScreen">
+  <div class="session-inner">
+    <div class="session-top">
+      <span class="live-chip">● LIVE SESSION</span>
+      <span class="timer" id="sessionTimer">00:00:00</span>
+    </div>
+
+    <div class="session-quote">
+      <div class="q-label">시작 문장</div>
+      <div class="q-text" id="startQuote"></div>
+    </div>
+
+    <div class="session-fields">
+      <input id="livePlace" placeholder="오늘 장소 (예: 연남동)" />
+      <input id="liveMethod" placeholder="멘트/스타일 (예: 담백)" />
+    </div>
+
+    <div class="live-counts">
+      <div class="live-count"><div class="k">어프로치</div><div class="v" id="liveApproaches">0</div></div>
+      <div class="live-count"><div class="k">거절</div><div class="v" id="liveRejections">0</div></div>
+      <div class="live-count"><div class="k">겟</div><div class="v" id="liveGets">0</div></div>
+    </div>
+    <div class="live-rate">현재 겟률 <strong id="liveGetRate">0.0%</strong> · 무시컷 <strong id="liveIgnores">0</strong></div>
+
+    <div class="result-buttons">
+      <button class="result-btn reject" id="rejectBtn">거절</button>
+      <button class="result-btn get" id="getBtn">겟</button>
+    </div>
+
+    <div class="secondary-actions">
+      <button class="ignore" id="ignoreBtn">무시컷</button>
+      <button id="undoBtn">↶ 마지막 기록 취소</button>
+    </div>
+
+    <button class="end-session-btn" id="endSessionBtn">번따 종료 · 오늘 기록 저장</button>
+  </div>
+</div>
+
+<dialog id="summaryDialog">
+  <div class="modal">
+    <h3>오늘 세션 종료</h3>
+    <div class="summary-grid">
+      <div class="summary-box"><div class="s-label">어프로치</div><div class="s-value" id="sumA">0</div></div>
+      <div class="summary-box"><div class="s-label">겟</div><div class="s-value" id="sumG">0</div></div>
+      <div class="summary-box"><div class="s-label">오늘 겟률</div><div class="s-value" id="sumRate">0%</div></div>
+      <div class="summary-box"><div class="s-label">진행시간</div><div class="s-value" id="sumTime">0분</div></div>
+      <div class="summary-box"><div class="s-label">거절 / 무시</div><div class="s-value" id="sumRejects">0 / 0</div></div>
+      <div class="summary-box"><div class="s-label">누적 원겟률</div><div class="s-value" id="sumOverall">0%</div></div>
+    </div>
+    <div class="summary-quote" id="endQuote"></div>
+    <div class="actions"><button type="button" class="btn primary" id="closeSummaryBtn">확인</button></div>
+  </div>
+</dialog>
+
+
+<button class="fab" id="addBtn" aria-label="기록 추가">＋</button>
+
+<dialog id="entryDialog">
+  <form method="dialog" class="modal" id="entryForm">
+    <h3 id="dialogTitle">세션 기록</h3>
+    <input type="hidden" id="entryId" />
+    <div class="grid2">
+      <div class="field"><label>날짜</label><input type="date" id="date" required /></div>
+      <div class="field"><label>장소</label><input id="place" placeholder="예: 연남동" /></div>
+      <div class="field"><label>어프로치 수</label><input type="number" id="approaches" min="0" placeholder="미기록이면 비워두기" /></div>
+      <div class="field"><label>겟 수</label><input type="number" id="gets" min="0" value="0" /></div>
+      <div class="field"><label>거절 수</label><input type="number" id="rejections" min="0" placeholder="모르면 비워두기" /></div>
+      <div class="field"><label>유효겟</label><input type="number" id="validGets" min="0" placeholder="아직 모르면 비워두기" /></div>
+      <div class="field"><label>무시컷</label><input type="number" id="ignores" min="0" placeholder="모르면 비워두기" /></div>
+      <div class="field"><label>멘트/스타일</label><input id="method" placeholder="예: 담백, 특징포착" /></div>
+      <div class="field">
+        <label>세션 후 기분</label>
+        <select id="mood">
+          <option value="">미기록</option><option value="1">1 매우 안 좋음</option><option value="2">2 안 좋음</option>
+          <option value="3">3 보통</option><option value="4">4 좋음</option><option value="5">5 매우 좋음</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>메모</label><textarea id="note" placeholder="반응, 죽번, 답장 여부, 장소 느낌 등"></textarea></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="deleteBtn" style="display:none">삭제</button>
+      <button type="button" class="btn" id="cancelBtn">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const SEED = [];
+const KEY = "approach-log-v1";
+let entries = loadEntries();
+let viewDate = new Date(2026, 11, 1);
+
+function loadEntries(){
+  const saved = localStorage.getItem(KEY);
+  if(saved){ try{return JSON.parse(saved)}catch(e){} }
+  localStorage.setItem(KEY, JSON.stringify(SEED));
+  return structuredClone(SEED);
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(entries)); renderAll(); }
+const n = v => (v === null || v === undefined || v === "") ? null : Number(v);
+const fmt = v => v === null || v === undefined ? "?" : v;
+
+function metrics(){
+  const complete = entries.filter(e => Number.isFinite(Number(e.approaches)) && e.approaches !== null);
+  const totalA = complete.reduce((s,e)=>s+Number(e.approaches),0);
+  const getsComplete = complete.reduce((s,e)=>s+Number(e.gets||0),0);
+  const totalGets = entries.reduce((s,e)=>s+Number(e.gets||0),0);
+
+  const byNewest = [...complete].sort((a,b)=>b.date.localeCompare(a.date));
+  let usedA=0, usedG=0;
+  for(const e of byNewest){
+    if(usedA >= 100) break;
+    usedA += Number(e.approaches);
+    usedG += Number(e.gets||0);
+  }
+  return {totalA, totalGets, rate: totalA ? getsComplete/totalA*100 : 0, recentA:usedA, recentG:usedG};
+}
+
+function renderStats(){
+  const m = metrics();
+  document.getElementById("totalApproaches").textContent = m.totalA + (entries.some(e=>e.approaches===null) ? "+" : "");
+  document.getElementById("totalGets").textContent = m.totalGets;
+  document.getElementById("getRate").textContent = m.rate.toFixed(1)+"%";
+  document.getElementById("recent100").textContent = m.recentA ? (m.recentG/m.recentA*100).toFixed(1)+"%" : "-";
+}
+
+function isoDate(y,m,d){
+  return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function renderCalendar(){
+  const y=viewDate.getFullYear(), m=viewDate.getMonth();
+  document.getElementById("monthTitle").textContent = `${y}년 ${m+1}월`;
+  const cal=document.getElementById("calendar"); cal.innerHTML="";
+  const first=new Date(y,m,1).getDay();
+  const last=new Date(y,m+1,0).getDate();
+  const today = new Date();
+  for(let i=0;i<first;i++){const d=document.createElement("div");d.className="day empty";cal.appendChild(d);}
+  for(let d=1;d<=last;d++){
+    const ds=isoDate(y,m,d);
+    const logs=entries.filter(e=>e.date===ds);
+    const cell=document.createElement("button");
+    cell.type="button"; cell.className="day"+(logs.length?" haslog":"");
+    if(today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d) cell.classList.add("today");
+    const totalA = logs.reduce((s,e)=>s+(e.approaches===null?0:Number(e.approaches||0)),0);
+    const totalG = logs.reduce((s,e)=>s+Number(e.gets||0),0);
+    const knownV = logs.filter(e=>e.validGets!==null && e.validGets!==undefined);
+    const totalV = knownV.reduce((s,e)=>s+Number(e.validGets||0),0);
+    const partial = logs.some(e=>e.approaches===null);
+    cell.innerHTML=`<div class="daynum">${d}</div><div class="badges">
+      ${logs.length?`<span class="badge ${partial?'partial':'a'}">${partial?'A ?':'A '+totalA}</span>`:""}
+      ${logs.length?`<span class="badge g">G ${totalG}</span>`:""}
+      ${knownV.length?`<span class="badge v">V ${totalV}</span>`:""}
+    </div>`;
+    cell.onclick=()=> openDate(ds, logs);
+    cal.appendChild(cell);
+  }
+}
+
+function openDate(dateStr, logs){
+  if(logs.length===1){openEdit(logs[0]); return;}
+  openNew(dateStr);
+}
+
+function openNew(dateStr=new Date().toISOString().slice(0,10)){
+  document.getElementById("dialogTitle").textContent="세션 기록 추가";
+  document.getElementById("entryForm").reset();
+  document.getElementById("entryId").value="";
+  document.getElementById("date").value=dateStr;
+  document.getElementById("gets").value=0;
+  document.getElementById("deleteBtn").style.display="none";
+  document.getElementById("entryDialog").showModal();
+}
+function openEdit(e){
+  document.getElementById("dialogTitle").textContent="세션 기록 수정";
+  document.getElementById("entryId").value=e.id;
+  document.getElementById("date").value=e.date;
+  document.getElementById("place").value=e.place||"";
+  document.getElementById("approaches").value=e.approaches??"";
+  document.getElementById("gets").value=e.gets??0;
+  document.getElementById("rejections").value=e.rejections??"";
+  document.getElementById("validGets").value=e.validGets??"";
+  document.getElementById("ignores").value=e.ignores??"";
+  document.getElementById("method").value=e.method||"";
+  document.getElementById("mood").value=e.mood??"";
+  document.getElementById("note").value=e.note||"";
+  document.getElementById("deleteBtn").style.display="inline-block";
+  document.getElementById("entryDialog").showModal();
+}
+
+document.getElementById("entryForm").addEventListener("submit", ev=>{
+  ev.preventDefault();
+  const id=document.getElementById("entryId").value || ("e-"+Date.now());
+  const obj={
+    id,
+    date:document.getElementById("date").value,
+    place:document.getElementById("place").value.trim(),
+    approaches:n(document.getElementById("approaches").value),
+    gets:n(document.getElementById("gets").value)??0,
+    rejections:n(document.getElementById("rejections").value),
+    validGets:n(document.getElementById("validGets").value),
+    ignores:n(document.getElementById("ignores").value),
+    method:document.getElementById("method").value.trim(),
+    mood:n(document.getElementById("mood").value),
+    approx:false,
+    note:document.getElementById("note").value.trim()
+  };
+  const idx=entries.findIndex(e=>e.id===id);
+  if(idx>=0) entries[idx]=obj; else entries.push(obj);
+  document.getElementById("entryDialog").close();
+  save();
+});
+document.getElementById("deleteBtn").onclick=()=>{
+  const id=document.getElementById("entryId").value;
+  if(id && confirm("이 기록을 삭제할까?")){
+    entries=entries.filter(e=>e.id!==id);
+    document.getElementById("entryDialog").close(); save();
+  }
+};
+document.getElementById("cancelBtn").onclick=()=>document.getElementById("entryDialog").close();
+document.getElementById("addBtn").onclick=()=>openNew();
+document.getElementById("todayBtn").onclick=()=>{const d=new Date();viewDate=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar();}
+document.getElementById("prevMonth").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderCalendar();}
+document.getElementById("nextMonth").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderCalendar();}
+
+function renderHistory(){
+  const box=document.getElementById("history");box.innerHTML="";
+  const sorted=[...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  sorted.forEach(e=>{
+    const row=document.createElement("button"); row.type="button"; row.className="row";
+    const bits=[e.place,e.method].filter(Boolean).join(" · ");
+    row.innerHTML=`<div><div class="date">${e.date.slice(5).replace("-","/")}</div><div class="meta">${e.date.slice(0,4)}</div></div>
+      <div><div>${bits||"세션 기록"}</div><div class="meta">${e.note||"메모 없음"}</div></div>
+      <div class="nums">A ${fmt(e.approaches)} · <strong>G ${e.gets||0}</strong>${e.rejections===null||e.rejections===undefined?"":" · R "+e.rejections}${e.validGets===null||e.validGets===undefined?"":" · V "+e.validGets}</div>`;
+    row.onclick=()=>openEdit(e);
+    box.appendChild(row);
+  });
+}
+
+let chartHitPoints=[];
+function renderChart(){
+  const c=document.getElementById("trendChart");
+  const rect=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  c.width=rect.width*dpr; c.height=rect.height*dpr;
+  const ctx=c.getContext("2d"); ctx.scale(dpr,dpr);
+  const W=rect.width,H=rect.height,pad={l:30,r:12,t:12,b:28};
+  ctx.clearRect(0,0,W,H);
+
+  const data=[...entries].filter(e=>e.approaches!==null).sort((a,b)=>a.date.localeCompare(b.date));
+  chartHitPoints=[];
+  if(!data.length)return;
+  const maxY=Math.max(5,...data.map(e=>Number(e.approaches||0)))+3;
+  const x=i=> pad.l + (data.length===1?0:(W-pad.l-pad.r)*i/(data.length-1));
+  const y=v=> pad.t + (H-pad.t-pad.b)*(1-v/maxY);
+
+  ctx.strokeStyle="#252c39";ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const yy=pad.t+(H-pad.t-pad.b)*i/4;
+    ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(W-pad.r,yy);ctx.stroke();
+  }
+
+  const draw=(key,color)=>{
+    ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.beginPath();
+    data.forEach((e,i)=>{const xx=x(i),yy=y(Number(e[key]||0)); i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);});ctx.stroke();
+    data.forEach((e,i)=>{const xx=x(i),yy=y(Number(e[key]||0));ctx.fillStyle=color;ctx.beginPath();ctx.arc(xx,yy,3.5,0,Math.PI*2);ctx.fill();});
+  };
+  draw("approaches","#7dd3fc"); draw("gets","#86efac");
+  chartHitPoints=data.map((e,i)=>({x:x(i),entry:e}));
+
+  ctx.fillStyle="#98a2b3";ctx.font="10px system-ui";ctx.textAlign="center";
+  data.forEach((e,i)=>{ if(i===0||i===data.length-1||i%2===0) ctx.fillText(e.date.slice(5).replace("-","/"),x(i),H-8); });
+}
+
+function showChartTooltip(clientX, clientY){
+  const canvas=document.getElementById("trendChart");
+  const tip=document.getElementById("chartTooltip");
+  if(!chartHitPoints.length) return;
+  const rect=canvas.getBoundingClientRect();
+  const px=clientX-rect.left;
+  let nearest=chartHitPoints[0];
+  let dist=Math.abs(px-nearest.x);
+  for(const p of chartHitPoints){
+    const d=Math.abs(px-p.x);
+    if(d<dist){nearest=p;dist=d;}
+  }
+  const e=nearest.entry;
+  const a=Number(e.approaches||0), g=Number(e.gets||0);
+  const rate=a ? (g/a*100).toFixed(1) : "0.0";
+  tip.innerHTML=`<strong>${e.date.slice(5).replace("-","/")}</strong><br>어프로치 ${a}<br>겟 ${g}<br>겟률 ${rate}%${e.ignores===null||e.ignores===undefined?"":`<br>무시컷 ${e.ignores}`}`;
+  const wrap=canvas.parentElement.getBoundingClientRect();
+  let left=rect.left-wrap.left+nearest.x;
+  left=Math.max(64,Math.min(wrap.width-64,left));
+  const aY = chartYForValue(a, canvas);
+  tip.style.left=left+"px";
+  tip.style.top=Math.max(50,aY)+"px";
+  tip.style.display="block";
+  clearTimeout(window.__chartTipTimer);
+  window.__chartTipTimer=setTimeout(()=>tip.style.display="none",3500);
+}
+function chartYForValue(v, canvas){
+  const rect=canvas.getBoundingClientRect();
+  const data=[...entries].filter(e=>e.approaches!==null);
+  const maxY=Math.max(5,...data.map(e=>Number(e.approaches||0)))+3;
+  const top=12,bottom=28;
+  return top+(rect.height-top-bottom)*(1-v/maxY);
+}
+const trendCanvas=document.getElementById("trendChart");
+trendCanvas.addEventListener("click",e=>showChartTooltip(e.clientX,e.clientY));
+trendCanvas.addEventListener("touchend",e=>{
+  if(e.changedTouches && e.changedTouches[0]){
+    const t=e.changedTouches[0];
+    showChartTooltip(t.clientX,t.clientY);
+    e.preventDefault();
+  }
+},{passive:false});
+
+window.addEventListener("resize",renderChart);
+
+document.getElementById("exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify(entries,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="approach-log-backup.json";a.click();URL.revokeObjectURL(a.href);
+};
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=async ev=>{
+  const f=ev.target.files[0]; if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!Array.isArray(data)) throw new Error();
+    entries=data; save();
+  }catch(e){alert("올바른 백업 파일이 아니야.");}
+  ev.target.value="";
+};
+
+
+const SESSION_KEY = "approach-live-session-v1";
+const MOTIVATION = [
+  "오늘의 숫자가 내 가치를 정하지 않는다. 내가 통제하는 건 다음 행동과 태도다.",
+  "거절은 그 사람에게서 끝. 용기는 다음 선택에서 다시 시작한다.",
+  "포기하지 않는다는 건 한 사람을 붙잡는 게 아니다. 거절을 존중하고 다시 나아가는 것이다.",
+  "성과는 기록하고, 자존감은 기록하지 않는다.",
+  "원하되, 필요로 하지 않는다. 결과보다 내 태도를 지킨다.",
+  "좋은 날도 나쁜 날도 한 세션일 뿐이다. 긴 표본이 결국 실력을 보여준다.",
+  "무시컷 하나는 데이터 한 줄이다. 다음 사람에게 이전 결과를 가져가지 않는다.",
+  "오늘 0겟이어도 끝난 게 아니다. 오늘의 기록은 다음 선택을 더 정확하게 만든다."
+];
+
+let activeSession = loadActiveSession();
+let sessionTimerHandle = null;
+
+function localDateString(d=new Date()){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+function randomQuote(){
+  return MOTIVATION[Math.floor(Math.random()*MOTIVATION.length)];
+}
+function loadActiveSession(){
+  try{
+    const raw=localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function persistSession(){
+  if(activeSession) localStorage.setItem(SESSION_KEY, JSON.stringify(activeSession));
+  else localStorage.removeItem(SESSION_KEY);
+}
+function formatElapsed(ms){
+  const sec=Math.max(0,Math.floor(ms/1000));
+  const h=String(Math.floor(sec/3600)).padStart(2,"0");
+  const m=String(Math.floor((sec%3600)/60)).padStart(2,"0");
+  const s=String(sec%60).padStart(2,"0");
+  return `${h}:${m}:${s}`;
+}
+function renderLiveSession(){
+  if(!activeSession) return;
+  document.getElementById("liveApproaches").textContent=activeSession.approaches;
+  document.getElementById("liveRejections").textContent=activeSession.rejections;
+  document.getElementById("liveGets").textContent=activeSession.gets;
+  document.getElementById("liveIgnores").textContent=activeSession.ignores;
+  document.getElementById("liveGetRate").textContent=(activeSession.approaches ? activeSession.gets/activeSession.approaches*100 : 0).toFixed(1)+"%";
+  document.getElementById("startQuote").textContent=activeSession.startQuote;
+  document.getElementById("livePlace").value=activeSession.place||"";
+  document.getElementById("liveMethod").value=activeSession.method||"";
+  document.getElementById("sessionTimer").textContent=formatElapsed(Date.now()-activeSession.startedAt);
+}
+function openLiveSession(){
+  if(!activeSession) return;
+  document.getElementById("sessionScreen").classList.add("active");
+  document.body.style.overflow="hidden";
+  renderLiveSession();
+  clearInterval(sessionTimerHandle);
+  sessionTimerHandle=setInterval(()=> {
+    if(activeSession) document.getElementById("sessionTimer").textContent=formatElapsed(Date.now()-activeSession.startedAt);
+  },1000);
+}
+function startLiveSession(){
+  if(activeSession){ openLiveSession(); return; }
+  activeSession={
+    id:"live-"+Date.now(),
+    date:localDateString(),
+    startedAt:Date.now(),
+    approaches:0,rejections:0,gets:0,ignores:0,
+    place:"",method:"",
+    events:[],
+    startQuote:randomQuote()
+  };
+  persistSession();
+  openLiveSession();
+}
+function addLiveResult(type){
+  if(!activeSession) return;
+  activeSession.approaches += 1;
+  if(type==="reject") activeSession.rejections += 1;
+  if(type==="get") activeSession.gets += 1;
+  if(type==="ignore") activeSession.ignores += 1;
+  activeSession.events.push(type);
+  persistSession();
+  renderLiveSession();
+}
+function undoLiveResult(){
+  if(!activeSession || !activeSession.events.length) return;
+  const type=activeSession.events.pop();
+  activeSession.approaches=Math.max(0,activeSession.approaches-1);
+  if(type==="reject") activeSession.rejections=Math.max(0,activeSession.rejections-1);
+  if(type==="get") activeSession.gets=Math.max(0,activeSession.gets-1);
+  if(type==="ignore") activeSession.ignores=Math.max(0,activeSession.ignores-1);
+  persistSession(); renderLiveSession();
+}
+function minutesText(ms){
+  const mins=Math.max(1,Math.round(ms/60000));
+  if(mins<60) return `${mins}분`;
+  const h=Math.floor(mins/60), m=mins%60;
+  return m ? `${h}시간 ${m}분` : `${h}시간`;
+}
+function endLiveSession(){
+  if(!activeSession) return;
+  activeSession.place=document.getElementById("livePlace").value.trim();
+  activeSession.method=document.getElementById("liveMethod").value.trim();
+
+  if(activeSession.approaches===0){
+    if(!confirm("아직 기록된 어프로치가 없어. 세션만 종료할까?")) return;
+    activeSession=null; persistSession();
+    document.getElementById("sessionScreen").classList.remove("active");
+    document.body.style.overflow="";
+    clearInterval(sessionTimerHandle);
+    return;
+  }
+
+  if(!confirm(`오늘 ${activeSession.approaches}어프 기록을 종료하고 저장할까?`)) return;
+
+  const endedAt=Date.now();
+  const duration=endedAt-activeSession.startedAt;
+  const rate=activeSession.gets/activeSession.approaches*100;
+
+  const saved={
+    id:activeSession.id,
+    date:activeSession.date,
+    approaches:activeSession.approaches,
+    gets:activeSession.gets,
+    rejections:activeSession.rejections,
+    validGets:null,
+    ignores:activeSession.ignores,
+    place:activeSession.place,
+    method:activeSession.method || "실전 세션",
+    mood:null,
+    approx:false,
+    durationMinutes:Math.max(1,Math.round(duration/60000)),
+    note:`실전 세션 · 거절 ${activeSession.rejections} · 겟 ${activeSession.gets} · 무시컷 ${activeSession.ignores} · ${minutesText(duration)}`
+  };
+  entries.push(saved);
+  localStorage.setItem(KEY, JSON.stringify(entries));
+
+  document.getElementById("sumA").textContent=saved.approaches;
+  document.getElementById("sumG").textContent=saved.gets;
+  document.getElementById("sumRate").textContent=rate.toFixed(1)+"%";
+  document.getElementById("sumTime").textContent=minutesText(duration);
+  document.getElementById("sumRejects").textContent=`${saved.rejections} / ${saved.ignores}`;
+  const m=metrics();
+  document.getElementById("sumOverall").textContent=m.rate.toFixed(1)+"%";
+  document.getElementById("endQuote").textContent=randomQuote();
+
+  activeSession=null; persistSession();
+  document.getElementById("sessionScreen").classList.remove("active");
+  document.body.style.overflow="";
+  clearInterval(sessionTimerHandle);
+  renderAll();
+  document.getElementById("summaryDialog").showModal();
+}
+
+document.getElementById("startSessionBtn").onclick=startLiveSession;
+document.getElementById("rejectBtn").onclick=()=>addLiveResult("reject");
+document.getElementById("getBtn").onclick=()=>addLiveResult("get");
+document.getElementById("ignoreBtn").onclick=()=>addLiveResult("ignore");
+document.getElementById("undoBtn").onclick=undoLiveResult;
+document.getElementById("endSessionBtn").onclick=endLiveSession;
+document.getElementById("closeSummaryBtn").onclick=()=>document.getElementById("summaryDialog").close();
+document.getElementById("livePlace").addEventListener("input",e=>{if(activeSession){activeSession.place=e.target.value;persistSession();}});
+document.getElementById("liveMethod").addEventListener("input",e=>{if(activeSession){activeSession.method=e.target.value;persistSession();}});
+
+
+function renderAll(){renderStats();renderCalendar();renderHistory();renderChart();}
+renderAll();
+if(activeSession) openLiveSession();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+
+</script>
+</body>
+</html>
